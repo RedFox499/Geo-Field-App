@@ -1,0 +1,25 @@
+﻿# OS & IDEs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Offline GIS & Local DBs
+*.mbtiles
+*.sqlite
+*.sqlite3
+*.db
+
+# Backend (Python / Django)
+__pycache__/
+*.py[cod]
+*.class
+venv/
+.venv/
+staticfiles/
+media/
