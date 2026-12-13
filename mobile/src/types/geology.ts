@@ -1,9 +1,9 @@
 export type BoreholeType = 'borehole' | 'pit' | 'outcrop'; // скважина, шурф, обнажение
 
 export interface LithologyItem {
-  code: string;        // Например: "Q_III", "N1_s"
-  name: string;        // Например: "Суглинок", "Известняк"
-  colorHex: string;    // Заливка по ГОСТу
+  code: string;       
+  name: string;       
+  colorHex: string;    
   patternType: 'dots' | 'dashes' | 'bricks' | 'crosses' | 'solid';
 }
 
@@ -19,8 +19,8 @@ export interface StratigraphyLayer {
 
 export interface Borehole {
   id: string;          // UUIDv4
-  name: string;        // Например: "Скв. 14-Б"
-  description: string; // Краткое описание для Callout и паспорта
+  name: string;       
+  description: string; 
   type: BoreholeType;
   latitude: number;    // WGS 84
   longitude: number;   // WGS 84

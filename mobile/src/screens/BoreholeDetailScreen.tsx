@@ -1,33 +1,519 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { RouteProp, useRoute } from '@react-navigation/native';
-import { RootStackParamList } from '../navigation/RootNavigator';
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TextInput,
+  Pressable,
+  Modal,
+  Alert,
+} from 'react-native';
+import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
+
 import { useTheme } from '../theme/ThemeContext';
+import { RootStackParamList } from '../navigation/RootNavigator';
+import { Borehole, StratigraphyLayer, LithologyItem } from '../types/geology';
+import { boreholeRepo } from '../db/repositories/boreholeRepo';
+
 
 type DetailRouteProp = RouteProp<RootStackParamList, 'BoreholeDetail'>;
 
 export const BoreholeDetailScreen: React.FC = () => {
   const { colors } = useTheme();
   const route = useRoute<DetailRouteProp>();
+  const navigation = useNavigation();
+  const { boreholeId } = route.params;
+
+  // Основные данные экрана
+  const [borehole, setBorehole] = useState<Borehole | null>(null);
+  const [layers, setLayers] = useState<StratigraphyLayer[]>([]);
+  const [catalog, setCatalog] = useState<LithologyItem[]>([]);
+
+  // Поля редактирования паспорта скважины
+  const [nameInput, setNameInput] = useState('');
+  const [descInput, setDescInput] = useState('');
+
+  // Состояние модалки нового слоя
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [depthFromInput, setDepthFromInput] = useState('0');
+  const [depthToInput, setDepthToInput] = useState('');
+  const [selectedLithCode, setSelectedLithCode] = useState('');
+  const [layerDescInput, setLayerDescInput] = useState('');
+
+  // Меню трёх точек справа сверху
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  // Словарь быстрого поиска породы по коду: { 'SAND': LithologyItem, ... }
+  const catalogMap = useMemo(() => {
+    const map: Record<string, LithologyItem> = {};
+    catalog.forEach((item) => {
+      map[item.code] = item;
+    });
+    return map;
+  }, [catalog]);
+
+  const loadData = () => {
+    let findBorehole = boreholeRepo.getById(boreholeId);
+    if (!findBorehole) { return };
+    setBorehole(findBorehole);
+    setNameInput(findBorehole.name);
+    setDescInput(findBorehole.description);
+    setLayers(boreholeRepo.getLayers(boreholeId));
+    const items = boreholeRepo.getCatalog();
+    setCatalog(items);
+    if (items.length > 0) { setSelectedLithCode(items[0].code)};
+  };
+
+  useEffect( () => {
+
+    loadData()
+
+  }, [boreholeId]);
+
+  const handleSavePassport = () => {
+    if (!borehole) { return };
+
+    let trimmedName = nameInput.trim();
+    if (!trimmedName) {
+      Alert.alert("Пустая строка имени!", "Введите имя");
+      return;
+    };
+    boreholeRepo.update(borehole.id, {name: trimmedName, description: descInput.trim()});
+    loadData();
+    Alert.alert("Запись сохранена!");
+  };
+
+  const openAddLayerModal = () => {
+
+    const lastLayerDepth = layers.length > 0 ? layers[layers.length - 1].depthTo : 0;
+
+    setDepthFromInput(String(lastLayerDepth));
+
+    setDepthToInput('');
+    setLayerDescInput('');
+    setIsAddModalOpen(true);
+  };
+
+  const handleCreateLayer = () => {
+    let zFrom = parseFloat(depthFromInput.replace(',', '.'));
+    let zTo = parseFloat(depthToInput.replace(',', '.'));
+
+    if (Number.isNaN(zFrom) || Number.isNaN(zTo) || zFrom < 0) {
+      Alert.alert("Ошибка", 'Некорректное число или отрицательная кровля.');
+      return
+    };
+    if (zTo <= zFrom) {
+      Alert.alert("Ошибка", 'Подошва должна быть строго глубже кровли.');
+      return
+    };
+    if (!selectedLithCode) {
+      Alert.alert("Ошибка", 'Выберите породу.');
+      return
+    }
+    const hasOverlap = layers.some((l) => zFrom < l.depthTo && zTo > l.depthFrom );  
+    if (hasOverlap) {
+      Alert.alert("Ошибка", 'Пересечение слоёв.');
+      return
+    }
+    boreholeRepo.addLayer({boreholeId, depthFrom: zFrom, depthTo: zTo, lithologyCode: selectedLithCode, description: layerDescInput.trim()})
+    setIsAddModalOpen(false);
+    loadData();
+  };
+
+  const handleDeleteLayer = (layerId: string) => {
+    Alert.alert('Удалить слой?', 'Интервал будет удалён из разреза', [{ text: 'Отмена', style: 'cancel' }, { text: 'Удалить', style: 'destructive', onPress: () => { boreholeRepo.deleteLayer(layerId, boreholeId); loadData(); } }])
+  };
+
+  const handleDeleteBorehole = () => {
+    setIsMenuOpen(false);
+    if (!borehole) { return };
+    Alert.alert('Удалить скважину', 'Скважина со всеми данными внутри будет удалена', [{ text: 'Отмена', style: 'cancel' }, { text: 'Удалить', style: 'destructive', onPress: () => { boreholeRepo.delete(boreholeId); navigation.goBack() } }])
+  };
+
+
+  if (!borehole) {
+    return (
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <Text style={{ color: colors.textSecondary }}>Загрузка выработки...</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Text style={[styles.title, { color: colors.textPrimary }]}>
-        {route.params.boreholeName}
-      </Text>
-      <Text style={[styles.sub, { color: colors.textSecondary }]}>
-        ID: {route.params.boreholeId}
-      </Text>
-      <Text style={[styles.note, { color: colors.textSecondary }]}>
-        Здесь будут паспорт выработки, интервалы глубин и 2D-колонка Skia (Этап 2).
-      </Text>
+      {/* Верхняя панель навигации */}
+      <View style={[styles.header, { borderBottomColor: colors.border }]}>
+        <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
+        </Pressable>
+        <View style={styles.headerInfo}>
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+            {borehole.name}
+          </Text>
+          <Text style={[styles.headerSub, { color: colors.textSecondary }]}>
+            {borehole.latitude.toFixed(5)}, {borehole.longitude.toFixed(5)} • Глубина: {borehole.totalDepth} м
+          </Text>
+        </View>
+        <Pressable
+          onPress={() => setIsMenuOpen(true)}
+          style={styles.menuBtn}
+          hitSlop={8} // Увеличивает область нажатия пальцем вокруг иконки на 8px
+        >
+          <Ionicons name="ellipsis-vertical" size={22} color={colors.textPrimary} />
+        </Pressable>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        {/* Блок 1: Паспорт выработки */}
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Паспорт точки</Text>
+
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Название / Номер</Text>
+          <TextInput
+            value={nameInput}
+            onChangeText={setNameInput}
+            style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.background }]}
+          />
+
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Примечание по точке</Text>
+          <TextInput
+            value={descInput}
+            onChangeText={setDescInput}
+            multiline
+            placeholder="Участок, рельеф, обводнённость..."
+            placeholderTextColor={colors.textSecondary}
+            style={[styles.input, styles.textArea, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.background }]}
+          />
+
+          <Pressable
+            onPress={handleSavePassport}
+            style={[styles.savePassportBtn, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
+          >
+            <Ionicons name="checkmark-circle-outline" size={18} color={colors.accent} />
+            <Text style={[styles.savePassportText, { color: colors.accent }]}>Сохранить паспорт</Text>
+          </Pressable>
+        </View>
+
+        {/* Блок 2: Стратиграфические интервалы */}
+        <View style={styles.layersHeader}>
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary, marginBottom: 0 }]}>
+            Слои ({layers.length})
+          </Text>
+          <Pressable
+            onPress={openAddLayerModal}
+            style={[styles.addLayerBtn, { backgroundColor: colors.accent }]}
+          >
+            <Ionicons name="add" size={18} color={colors.accentText} />
+            <Text style={[styles.addLayerBtnText, { color: colors.accentText }]}>Добавить слой</Text>
+          </Pressable>
+        </View>
+
+        {layers.length === 0 ? (
+          <View style={[styles.emptyBox, { borderColor: colors.border }]}>
+            <Text style={{ color: colors.textSecondary, textAlign: 'center' }}>
+              Интервалы ещё не заполнены. Нажмите «Добавить слой», чтобы начать описание разреза сверху вниз.
+            </Text>
+          </View>
+        ) : (
+          layers.map((layer) => {
+            const lith = catalogMap[layer.lithologyCode];
+            const thickness = (layer.depthTo - layer.depthFrom).toFixed(2);
+
+            return (
+              <View
+                key={layer.id}
+                style={[styles.layerCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
+              >
+                <View
+                  style={[
+                    styles.lithColorBar,
+                    { backgroundColor: lith?.colorHex ?? colors.accent },
+                  ]}
+                />
+                <View style={styles.layerBody}>
+                  <View style={styles.layerTopRow}>
+                    <Text style={[styles.depthBadge, { color: colors.accent }]}>
+                      {layer.depthFrom.toFixed(2)} — {layer.depthTo.toFixed(2)} м
+                    </Text>
+                    <Text style={[styles.thicknessText, { color: colors.textSecondary }]}>
+                      мощность {thickness} м
+                    </Text>
+                  </View>
+
+                  <Text style={[styles.lithTitle, { color: colors.textPrimary }]}>
+                    {lith ? `${lith.name} (${lith.code})` : layer.lithologyCode}
+                  </Text>
+
+                  {layer.description ? (
+                    <Text style={[styles.layerDesc, { color: colors.textSecondary }]}>
+                      {layer.description}
+                    </Text>
+                  ) : null}
+                </View>
+
+                <Pressable onPress={() => handleDeleteLayer(layer.id)} style={styles.deleteBtn}>
+                  <Ionicons name="trash-outline" size={20} color="#ef4444" />
+                </Pressable>
+              </View>
+            );
+          })
+        )}
+      </ScrollView>
+
+      {/* Модальное окно добавления нового слоя */}
+      <Modal
+        visible={isAddModalOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setIsAddModalOpen(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Новый стратиграфический слой</Text>
+
+            <View style={styles.depthRow}>
+              <View style={styles.depthCol}>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>Z от (м)</Text>
+                <TextInput
+                  value={depthFromInput}
+                  onChangeText={setDepthFromInput}
+                  keyboardType="decimal-pad"
+                  style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.background }]}
+                />
+              </View>
+              <View style={styles.depthCol}>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>Z до (м)</Text>
+                <TextInput
+                  value={depthToInput}
+                  onChangeText={setDepthToInput}
+                  keyboardType="decimal-pad"
+                  placeholder="Например: 2.5"
+                  placeholderTextColor={colors.textSecondary}
+                  style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.background }]}
+                />
+              </View>
+            </View>
+
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Литология (порода)</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsRow}>
+              {catalog.map((item) => {
+                const active = item.code === selectedLithCode;
+                return (
+                  <Pressable
+                    key={item.code}
+                    onPress={() => setSelectedLithCode(item.code)}
+                    style={[
+                      styles.chip,
+                      {
+                        backgroundColor: active ? colors.accent : colors.background,
+                        borderColor: active ? colors.accent : colors.border,
+                      },
+                    ]}
+                  >
+                    <View style={[styles.chipDot, { backgroundColor: item.colorHex }]} />
+                    <Text
+                      style={{
+                        color: active ? colors.accentText : colors.textPrimary,
+                        fontWeight: '600',
+                        fontSize: 13,
+                      }}
+                    >
+                      {item.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Описание породы</Text>
+            <TextInput
+              value={layerDescInput}
+              onChangeText={setLayerDescInput}
+              placeholder="Цвет, влажность, включения, трещиноватость..."
+              placeholderTextColor={colors.textSecondary}
+              style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.background }]}
+            />
+
+            <View style={styles.modalActions}>
+              <Pressable
+                onPress={() => setIsAddModalOpen(false)}
+                style={[styles.modalBtn, { backgroundColor: colors.surfaceElevated }]}
+              >
+                <Text style={{ color: colors.textPrimary, fontWeight: '600' }}>Отмена</Text>
+              </Pressable>
+              <Pressable
+                onPress={handleCreateLayer}
+                style={[styles.modalBtn, { backgroundColor: colors.accent }]}
+              >
+                <Text style={{ color: colors.accentText, fontWeight: '700' }}>Добавить</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+      <Modal
+        visible={isMenuOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsMenuOpen(false)}
+      >
+        {/* Прозрачный фон на весь экран: тап мимо меню закрывает его */}
+        <Pressable style={styles.menuBackdrop} onPress={() => setIsMenuOpen(false)}>
+          <View
+            style={[
+              styles.dropdownMenu,
+              { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+            ]}
+          >
+            <Pressable
+              onPress={handleDeleteBorehole}
+              style={styles.dropdownItem}
+            >
+              <Ionicons name="trash-outline" size={18} color="#ef4444" />
+              <Text style={styles.dropdownDeleteText}>Удалить скважину</Text>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20 },
-  title: { fontSize: 22, fontWeight: '700' },
-  sub: { fontSize: 13, marginTop: 4 },
-  note: { fontSize: 15, marginTop: 20, lineHeight: 22 },
+  container: { flex: 1 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  header: {
+    paddingTop: 50,
+    paddingBottom: 14,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  backBtn: { padding: 4 },
+  headerInfo: { flex: 1 },
+  headerTitle: { fontSize: 18, fontWeight: '700' },
+  headerSub: { fontSize: 12, marginTop: 2 },
+  scrollContent: { padding: 16, paddingBottom: 40, gap: 16 },
+  card: { borderRadius: 16, borderWidth: 1, padding: 14 },
+  sectionTitle: { fontSize: 16, fontWeight: '700', marginBottom: 12 },
+  label: { fontSize: 12, fontWeight: '600', marginBottom: 6 },
+  input: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontSize: 15,
+    marginBottom: 12,
+  },
+  textArea: { minHeight: 68, textAlignVertical: 'top' },
+  savePassportBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  savePassportText: { fontSize: 14, fontWeight: '700' },
+  layersHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  addLayerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  addLayerBtnText: { fontSize: 13, fontWeight: '700' },
+  emptyBox: {
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderRadius: 14,
+    padding: 20,
+  },
+  layerCard: {
+    flexDirection: 'row',
+    borderRadius: 14,
+    borderWidth: 1,
+    overflow: 'hidden',
+    alignItems: 'center',
+  },
+  lithColorBar: { width: 10, alignSelf: 'stretch' },
+  layerBody: { flex: 1, padding: 12 },
+  layerTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  depthBadge: { fontSize: 14, fontWeight: '800' },
+  thicknessText: { fontSize: 12 },
+  lithTitle: { fontSize: 15, fontWeight: '700', marginTop: 4 },
+  layerDesc: { fontSize: 13, marginTop: 3 },
+  deleteBtn: { padding: 14 },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'flex-end',
+  },
+  modalCard: {
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    borderWidth: 1,
+    padding: 20,
+  },
+  modalTitle: { fontSize: 18, fontWeight: '700', marginBottom: 14 },
+  depthRow: { flexDirection: 'row', gap: 12 },
+  depthCol: { flex: 1 },
+  chipsRow: { flexDirection: 'row', marginBottom: 14 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    marginRight: 8,
+  },
+  chipDot: { width: 10, height: 10, borderRadius: 5 },
+  modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 6 },
+  modalBtn: { paddingVertical: 11, paddingHorizontal: 18, borderRadius: 12 },
+  menuBtn: {
+    padding: 6,
+  },
+  menuBackdrop: {
+    flex: 1,
+  },
+  dropdownMenu: {
+    position: 'absolute',
+    top: 92,
+    right: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingVertical: 4,
+    minWidth: 190,
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+  },
+  dropdownItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  dropdownDeleteText: {
+    color: '#ef4444',
+    fontSize: 14,
+    fontWeight: '600',
+  },
 });

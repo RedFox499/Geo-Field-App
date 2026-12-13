@@ -95,6 +95,7 @@ export const RootNavigator: React.FC = () => {
           name="BoreholeDetail"
           component={BoreholeDetailScreen}
           options={({ route }) => ({
+            headerShown: false,
             title: route.params.boreholeName,
           })}
         />

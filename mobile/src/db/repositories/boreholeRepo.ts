@@ -1,6 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import { getDb } from '../database';
-import { Borehole, BoreholeType, StratigraphyLayer } from '../../types/geology';
+import { Borehole, BoreholeType, StratigraphyLayer, LithologyItem } from '../../types/geology';
 
 export interface CreateBoreholeInput {
   name: string;
@@ -28,6 +28,30 @@ export const boreholeRepo = {
       updatedAt: String(row.updated_at),
       isSynced: Number(row.is_synced) === 1,
     }));
+
+  },
+
+  delete(id: string) : void {
+    const db = getDb();
+    const now = new Date().toISOString();
+
+    db.executeSync('BEGIN TRANSACTION;');
+    try {
+      db.executeSync('DELETE FROM stratigraphy_layers WHERE borehole_id = ?;', 
+      [id]);
+
+      db.executeSync(`DELETE FROM boreholes WHERE id = ?;`, [id])
+
+      db.executeSync(
+      `INSERT INTO sync_queue (entity_type, entity_id, action, payload, status, created_at)
+        VALUES ('borehole', ?, 'DELETE', ?, 'pending', ?);`,
+      [id, JSON.stringify({id}), now]);
+
+      db.executeSync('COMMIT');
+    } catch(e) {
+      db.executeSync('ROLLBACK');
+      throw e;
+    }
   },
 
   getById(id: string): Borehole | null {
@@ -47,6 +71,74 @@ export const boreholeRepo = {
       updatedAt: String(row.updated_at),
       isSynced: Number(row.is_synced) === 1,
     };
+  },
+
+  getCatalog(): LithologyItem[] {
+    const db = getDb();
+    const res = db.executeSync('SELECT * FROM lithology_catalog ORDER BY name ASC;');
+    const rows = res.rows ?? [];
+
+    return rows.map((row) => ({
+        code: String(row.code),
+        name: String(row.name),
+        colorHex: String(row.color_hex),
+        patternType: row.pattern_type as LithologyItem['patternType']
+    }))
+
+  },
+
+  update(id: string, input: { name: string; description: string }): void {
+    const db = getDb();
+    const now = new Date().toISOString();
+
+    db.executeSync('BEGIN TRANSACTION;');
+    try {
+      db.executeSync(
+        `UPDATE boreholes SET name = ?, description = ?, is_synced = 0, updated_at = ? WHERE id = ?`,
+        [input.name, input.description, now ,id]
+      );
+
+      db.executeSync(
+       `INSERT INTO sync_queue (entity_type, entity_id, action, payload, status, created_at)
+         VALUES ('borehole', ?, 'UPDATE', ?, 'pending', ?);`,
+        [id, JSON.stringify({id, name: input.name, description: input.description, updatedAt: now}), now]
+      );
+
+      db.executeSync('COMMIT');
+    } catch(e) {
+      db.executeSync('ROLLBACK');
+      throw e;
+    }
+  },
+
+  deleteLayer(layerId: string, boreholeId: string): void {
+    const db = getDb();
+    const updatedAt = new Date().toISOString();
+
+    db.executeSync('BEGIN TRANSACTION;');
+    try {
+      db.executeSync('DELETE FROM stratigraphy_layers WHERE id = ?', 
+        [layerId]);
+      db.executeSync(`
+        UPDATE boreholes 
+        SET total_depth = COALESCE((SELECT MAX(depth_to) 
+        FROM stratigraphy_layers 
+        WHERE borehole_id = ?), 0), 
+          updated_at = ?, 
+          is_synced = 0 
+        WHERE id = ?;`,
+        [boreholeId, updatedAt, boreholeId]);
+      
+      db.executeSync(
+        `INSERT INTO sync_queue (entity_type, entity_id, action, payload, status, created_at)
+         VALUES ('layer', ?, 'DELETE', ?, 'pending', ?);`,
+        [layerId, JSON.stringify({id: layerId, boreholeId}), updatedAt]);
+
+      db.executeSync('COMMIT')
+    } catch(e) {
+      db.executeSync('ROLLBACK');
+      throw e;
+    }
   },
 
   create(input: CreateBoreholeInput): Borehole {
@@ -173,4 +265,7 @@ export const boreholeRepo = {
     const res = db.executeSync("SELECT COUNT(*) as cnt FROM sync_queue WHERE status = 'pending';");
     return Number(res.rows?.[0]?.cnt ?? 0);
   },
+
+
+
 };
