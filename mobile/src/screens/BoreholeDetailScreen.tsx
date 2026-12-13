@@ -16,7 +16,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { Borehole, StratigraphyLayer, LithologyItem } from '../types/geology';
 import { boreholeRepo } from '../db/repositories/boreholeRepo';
-
+import { StratigraphyColumn } from '../components/StratigraphyColumn'
 
 type DetailRouteProp = RouteProp<RootStackParamList, 'BoreholeDetail'>;
 
@@ -44,6 +44,8 @@ export const BoreholeDetailScreen: React.FC = () => {
 
   // Меню трёх точек справа сверху
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+
 
   // Словарь быстрого поиска породы по коду: { 'SAND': LithologyItem, ... }
   const catalogMap = useMemo(() => {
@@ -196,9 +198,17 @@ export const BoreholeDetailScreen: React.FC = () => {
           </Pressable>
         </View>
 
+        <StratigraphyColumn
+          layers={layers}
+          catalogMap={catalogMap}
+          totalDepth={borehole.totalDepth}
+        />
+
         {/* Блок 2: Стратиграфические интервалы */}
         <View style={styles.layersHeader}>
+          
           <Text style={[styles.sectionTitle, { color: colors.textPrimary, marginBottom: 0 }]}>
+            
             Слои ({layers.length})
           </Text>
           <Pressable
