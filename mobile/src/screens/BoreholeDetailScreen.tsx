@@ -17,6 +17,10 @@ import { RootStackParamList } from '../navigation/RootNavigator';
 import { Borehole, StratigraphyLayer, LithologyItem } from '../types/geology';
 import { boreholeRepo } from '../db/repositories/boreholeRepo';
 import { StratigraphyColumn } from '../components/StratigraphyColumn'
+import { useTranslation } from 'react-i18next';
+import { AppLanguage } from '../i18n';
+
+
 
 type DetailRouteProp = RouteProp<RootStackParamList, 'BoreholeDetail'>;
 
@@ -44,6 +48,15 @@ export const BoreholeDetailScreen: React.FC = () => {
 
   // Меню трёх точек справа сверху
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  const { t, i18n } = useTranslation();
+  const currentLang = i18n.language as AppLanguage;
+
+  const LANGUAGES: { code: AppLanguage; label: string }[] = [
+  { code: 'kk', label: 'Қазақша' },
+  { code: 'ru', label: 'Русский' },
+  { code: 'en', label: 'English' },
+  ];
 
 
 
@@ -79,12 +92,12 @@ export const BoreholeDetailScreen: React.FC = () => {
 
     let trimmedName = nameInput.trim();
     if (!trimmedName) {
-      Alert.alert("Пустая строка имени!", "Введите имя");
+      Alert.alert(t('borehole.trimmedNameAlertTitle'), t('borehole.trimmedNameAlertDesc'));
       return;
     };
     boreholeRepo.update(borehole.id, {name: trimmedName, description: descInput.trim()});
     loadData();
-    Alert.alert("Запись сохранена!");
+    Alert.alert(t('common.saved'), t('borehole.alert.saveSuccess'));
   };
 
   const openAddLayerModal = () => {
@@ -103,20 +116,20 @@ export const BoreholeDetailScreen: React.FC = () => {
     let zTo = parseFloat(depthToInput.replace(',', '.'));
 
     if (Number.isNaN(zFrom) || Number.isNaN(zTo) || zFrom < 0) {
-      Alert.alert("Ошибка", 'Некорректное число или отрицательная кровля.');
+      Alert.alert(t('common.error'), t('borehole.alert.numberNotCorrect'));
       return
     };
     if (zTo <= zFrom) {
-      Alert.alert("Ошибка", 'Подошва должна быть строго глубже кровли.');
+      Alert.alert(t('common.error'), t('borehole.alert.bottomDepthError'));
       return
     };
     if (!selectedLithCode) {
-      Alert.alert("Ошибка", 'Выберите породу.');
+      Alert.alert(t('common.error'), t('borehole.alert.lithNotChosen'));
       return
     }
     const hasOverlap = layers.some((l) => zFrom < l.depthTo && zTo > l.depthFrom );  
     if (hasOverlap) {
-      Alert.alert("Ошибка", 'Пересечение слоёв.');
+      Alert.alert(t('common.error'), t('borehole.alert.layerOverlap'));
       return
     }
     boreholeRepo.addLayer({boreholeId, depthFrom: zFrom, depthTo: zTo, lithologyCode: selectedLithCode, description: layerDescInput.trim()})
@@ -125,20 +138,20 @@ export const BoreholeDetailScreen: React.FC = () => {
   };
 
   const handleDeleteLayer = (layerId: string) => {
-    Alert.alert('Удалить слой?', 'Интервал будет удалён из разреза', [{ text: 'Отмена', style: 'cancel' }, { text: 'Удалить', style: 'destructive', onPress: () => { boreholeRepo.deleteLayer(layerId, boreholeId); loadData(); } }])
+    Alert.alert(t('borehole.deleteLayerConfirmTitle'), t('borehole.deleteLayerConfirmBody'), [{ text: t('common.cancel'), style: 'cancel' }, { text: t('common.delete'), style: 'destructive', onPress: () => { boreholeRepo.deleteLayer(layerId, boreholeId); loadData(); } }])
   };
 
   const handleDeleteBorehole = () => {
     setIsMenuOpen(false);
     if (!borehole) { return };
-    Alert.alert('Удалить скважину', 'Скважина со всеми данными внутри будет удалена', [{ text: 'Отмена', style: 'cancel' }, { text: 'Удалить', style: 'destructive', onPress: () => { boreholeRepo.delete(boreholeId); navigation.goBack() } }])
+    Alert.alert(t('borehole.deleteLayerConfirmTitle'), t('borehole.deleteBoreholeConfirmBody'), [{ text: t('common.cancel'), style: 'cancel' }, { text: t('common.delete'), style: 'destructive', onPress: () => { boreholeRepo.delete(boreholeId); navigation.goBack() } }])
   };
 
 
   if (!borehole) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <Text style={{ color: colors.textSecondary }}>Загрузка выработки...</Text>
+        <Text style={{ color: colors.textSecondary }}>{t('common.loading')}</Text>
       </View>
     );
   }
@@ -155,7 +168,7 @@ export const BoreholeDetailScreen: React.FC = () => {
             {borehole.name}
           </Text>
           <Text style={[styles.headerSub, { color: colors.textSecondary }]}>
-            {borehole.latitude.toFixed(5)}, {borehole.longitude.toFixed(5)} • Глубина: {borehole.totalDepth} м
+            {borehole.latitude.toFixed(5)}, {borehole.longitude.toFixed(5)} {t('borehole.depthTitle')} {borehole.totalDepth} м
           </Text>
         </View>
         <Pressable
@@ -170,21 +183,21 @@ export const BoreholeDetailScreen: React.FC = () => {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Блок 1: Паспорт выработки */}
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Паспорт точки</Text>
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('borehole.passportTitle')}</Text>
 
-          <Text style={[styles.label, { color: colors.textSecondary }]}>Название / Номер</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>{t('borehole.boreholeName')}</Text>
           <TextInput
             value={nameInput}
             onChangeText={setNameInput}
             style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.background }]}
           />
 
-          <Text style={[styles.label, { color: colors.textSecondary }]}>Примечание по точке</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>{t('borehole.boreholeDesc')}</Text>
           <TextInput
             value={descInput}
             onChangeText={setDescInput}
             multiline
-            placeholder="Участок, рельеф, обводнённость..."
+            placeholder={t('borehole.placeholderDesc')}
             placeholderTextColor={colors.textSecondary}
             style={[styles.input, styles.textArea, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.background }]}
           />
@@ -194,7 +207,7 @@ export const BoreholeDetailScreen: React.FC = () => {
             style={[styles.savePassportBtn, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
           >
             <Ionicons name="checkmark-circle-outline" size={18} color={colors.accent} />
-            <Text style={[styles.savePassportText, { color: colors.accent }]}>Сохранить паспорт</Text>
+            <Text style={[styles.savePassportText, { color: colors.accent }]}>{t('borehole.savePassport')}</Text>
           </Pressable>
         </View>
 
@@ -209,21 +222,21 @@ export const BoreholeDetailScreen: React.FC = () => {
           
           <Text style={[styles.sectionTitle, { color: colors.textPrimary, marginBottom: 0 }]}>
             
-            Слои ({layers.length})
+            {t('borehole.layersTitle')} ({layers.length})
           </Text>
           <Pressable
             onPress={openAddLayerModal}
             style={[styles.addLayerBtn, { backgroundColor: colors.accent }]}
           >
             <Ionicons name="add" size={18} color={colors.accentText} />
-            <Text style={[styles.addLayerBtnText, { color: colors.accentText }]}>Добавить слой</Text>
+            <Text style={[styles.addLayerBtnText, { color: colors.accentText }]}>{t('borehole.addLayer')}</Text>
           </Pressable>
         </View>
 
         {layers.length === 0 ? (
           <View style={[styles.emptyBox, { borderColor: colors.border }]}>
             <Text style={{ color: colors.textSecondary, textAlign: 'center' }}>
-              Интервалы ещё не заполнены. Нажмите «Добавить слой», чтобы начать описание разреза сверху вниз.
+              {t('borehole.emptyLayers')}
             </Text>
           </View>
         ) : (
@@ -248,7 +261,7 @@ export const BoreholeDetailScreen: React.FC = () => {
                       {layer.depthFrom.toFixed(2)} — {layer.depthTo.toFixed(2)} м
                     </Text>
                     <Text style={[styles.thicknessText, { color: colors.textSecondary }]}>
-                      мощность {thickness} м
+                      {t('borehole.layerThickness')} {thickness} м
                     </Text>
                   </View>
 
@@ -281,11 +294,11 @@ export const BoreholeDetailScreen: React.FC = () => {
       >
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Новый стратиграфический слой</Text>
+            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>{t('borehole.newLayer')}</Text>
 
             <View style={styles.depthRow}>
               <View style={styles.depthCol}>
-                <Text style={[styles.label, { color: colors.textSecondary }]}>Z от (м)</Text>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>{t('borehole.zFromTitle')}</Text>
                 <TextInput
                   value={depthFromInput}
                   onChangeText={setDepthFromInput}
@@ -294,19 +307,19 @@ export const BoreholeDetailScreen: React.FC = () => {
                 />
               </View>
               <View style={styles.depthCol}>
-                <Text style={[styles.label, { color: colors.textSecondary }]}>Z до (м)</Text>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>{t('borehole.zToTitle')}</Text>
                 <TextInput
                   value={depthToInput}
                   onChangeText={setDepthToInput}
                   keyboardType="decimal-pad"
-                  placeholder="Например: 2.5"
+                  placeholder={t('borehole.placeholderZTo')}
                   placeholderTextColor={colors.textSecondary}
                   style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.background }]}
                 />
               </View>
             </View>
 
-            <Text style={[styles.label, { color: colors.textSecondary }]}>Литология (порода)</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>{t('borehole.lithologyTitle')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsRow}>
               {catalog.map((item) => {
                 const active = item.code === selectedLithCode;
@@ -337,11 +350,11 @@ export const BoreholeDetailScreen: React.FC = () => {
               })}
             </ScrollView>
 
-            <Text style={[styles.label, { color: colors.textSecondary }]}>Описание породы</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>{t('borehole.lithologicalDesc')}</Text>
             <TextInput
               value={layerDescInput}
               onChangeText={setLayerDescInput}
-              placeholder="Цвет, влажность, включения, трещиноватость..."
+              placeholder={t('borehole.placeholderNewLayerDesc')}
               placeholderTextColor={colors.textSecondary}
               style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.background }]}
             />
@@ -351,13 +364,13 @@ export const BoreholeDetailScreen: React.FC = () => {
                 onPress={() => setIsAddModalOpen(false)}
                 style={[styles.modalBtn, { backgroundColor: colors.surfaceElevated }]}
               >
-                <Text style={{ color: colors.textPrimary, fontWeight: '600' }}>Отмена</Text>
+                <Text style={{ color: colors.textPrimary, fontWeight: '600' }}>{t('common.cancel')}</Text>
               </Pressable>
               <Pressable
                 onPress={handleCreateLayer}
                 style={[styles.modalBtn, { backgroundColor: colors.accent }]}
               >
-                <Text style={{ color: colors.accentText, fontWeight: '700' }}>Добавить</Text>
+                <Text style={{ color: colors.accentText, fontWeight: '700' }}>{t('common.add')}</Text>
               </Pressable>
             </View>
           </View>
@@ -382,7 +395,7 @@ export const BoreholeDetailScreen: React.FC = () => {
               style={styles.dropdownItem}
             >
               <Ionicons name="trash-outline" size={18} color="#ef4444" />
-              <Text style={styles.dropdownDeleteText}>Удалить скважину</Text>
+              <Text style={styles.dropdownDeleteText}>{t('borehole.deleteBorehole')}</Text>
             </Pressable>
           </View>
         </Pressable>

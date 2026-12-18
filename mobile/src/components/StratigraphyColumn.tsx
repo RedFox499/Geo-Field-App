@@ -3,12 +3,16 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Canvas, Rect, Line, Circle, Group, vec } from '@shopify/react-native-skia';
 import { StratigraphyLayer, LithologyItem } from '../types/geology';
 import { useTheme } from '../theme/ThemeContext';
+import { useTranslation } from 'react-i18next';
+import { AppLanguage } from '../i18n';
 
 interface Props {
   layers: StratigraphyLayer[];
   catalogMap: Record<string, LithologyItem>;
   totalDepth: number;
 }
+
+
 
 // Геометрические константы колонки в пикселях
 const COLUMN_WIDTH = 96;
@@ -63,6 +67,16 @@ export const StratigraphyColumn: React.FC<Props> = ({
   catalogMap,
   totalDepth,
 }) => {
+
+  const { t, i18n } = useTranslation();
+  const currentLang = i18n.language as AppLanguage;
+
+  const LANGUAGES: { code: AppLanguage; label: string }[] = [
+  { code: 'kk', label: 'Қазақша' },
+  { code: 'ru', label: 'Русский' },
+  { code: 'en', label: 'English' },
+  ];
+
   const { colors } = useTheme();
 
   const rawHeight = totalDepth * PIXELS_PER_METER;
@@ -102,10 +116,10 @@ export const StratigraphyColumn: React.FC<Props> = ({
     <View style={[styles.container, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <View style={styles.headerRow}>
         <Text style={[styles.title, { color: colors.textPrimary }]}>
-          Стратиграфическая колонка
+          {t('statigraphyColumn.title')}
         </Text>
         <Text style={[styles.scaleText, { color: colors.textSecondary }]}>
-          Забой: {totalDepth.toFixed(2)} м
+          {t('statigraphyColumn.depth')}: {totalDepth.toFixed(2)} м
         </Text>
       </View>
 

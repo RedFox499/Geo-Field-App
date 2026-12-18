@@ -1,0 +1,69 @@
+[
+    {
+        "model": "geology.lithologycatalog",
+        "pk": "Q_soil",
+        "fields": {
+        "name_ru": "Почвенно-растительный слой",
+        "name_en": "Topsoil",
+        "name_kk": "Топырақ-өсімдік қабаты",
+        "color_hex": "#5D4037",
+        "pattern_type": "solid"
+        }
+    },
+    {
+        "model": "geology.lithologycatalog",
+        "pk": "Q_loam",
+        "fields": {
+        "name_ru": "Суглинок",
+        "name_en": "Loam",
+        "name_kk": "Саздақ",
+        "color_hex": "#D7A86E",
+        "pattern_type": "dashes"
+        }
+    },
+    {
+        "model": "geology.lithologycatalog",
+        "pk": "Q_clay",
+        "fields": {
+        "name_ru": "Глина",
+        "name_en": "Clay",
+        "name_kk": "Саз",
+        "color_hex": "#8D6E63",
+        "pattern_type": "dashes"
+        }
+    },
+    {
+        "model": "geology.lithologycatalog",
+        "pk": "Q_sand",
+        "fields": {
+        "name_ru": "Песок кварцевый",
+        "name_en": "Quartz sand",
+        "name_kk": "Кварц құмы",
+        "color_hex": "#FDE047",
+        "pattern_type": "dots"
+        }
+    },
+    {
+        "model": "geology.lithologycatalog",
+        "pk": "Q_lmst",
+        "fields": {
+        "name_ru": "Известняк",
+        "name_en": "Limestone",
+        "name_kk": "Әктас",
+        "color_hex": "#93C5FD",
+        "pattern_type": "bricks"
+        }
+    },
+    {
+        "model": "geology.lithologycatalog",
+        "pk": "PR_grn",
+        "fields": {
+        "name_ru": "Гранит",
+        "name_en": "Granite",
+        "name_kk": "Гранит",
+        "color_hex": "#FDA4AF",
+        "pattern_type": "crosses"
+        }
+    }
+
+]

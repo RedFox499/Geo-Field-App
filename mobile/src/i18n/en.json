@@ -1,0 +1,73 @@
+{
+  "common": {
+    "save": "Save",
+    "add": "Add",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "saved": "Saved",
+    "error": "Error",
+    "loading": "Loading..."
+  },
+  "navigationBar": {
+    "mapbtn": "Map",
+    "settingsbtn": "Settings"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Interface language",
+    "syncTitle": "Server synchronization",
+    "syncStatus": "Offline mode • Waiting for API setup",
+    "darkThemeTrue": "Enabled (by default)",
+    "darkThemeFalse": "Light mode for bright sun",
+    "darkThemeTitle": "Dark theme",
+    "accountTitle": "Geologist user account",
+    "accountLogin": "Log in (JWT)"
+  },
+  "map": {
+    "mapstatusOffline": "Offline .mbtiles",
+    "mapstatusVector": "Vector map",
+    "points": "• Points:",
+    "newPoint": "New borehole point",
+    "placeholderPointName": "Name (e.g., BH-1)",
+    "placeholderPointBody": "Short description (rock, site...)",
+    "openPassport": "Open passport and layers",
+    "alert.NoGPSTitle": "No GPS access",
+    "alert.NoGPSBody": "Allow the app to access your location in phone settings."
+  },
+  "borehole": {
+    "passportTitle": "Point passport",
+    "boreholeName": "Name / Number",
+    "boreholeDesc": "Point notes",
+    "placeholderDesc": "Site, terrain, water saturation...",
+    "savePassport": "Save passport",
+    "deleteBorehole": "Delete borehole",
+    "deleteBoreholeConfirmBody": "The borehole and all its data will be deleted",
+    "stratigraphyColumn": "Stratigraphy column",
+    "depth": "Total depth",
+    "depthTitle": "• Depth:",
+    "layersTitle": "Layers",
+    "layerThickness": "thickness",
+    "emptyLayers": "No intervals yet. Tap \"Add layer\" to start logging the section from top to bottom.",
+    "addLayer": "Add layer",
+    "newLayer": "New stratigraphic layer",
+    "zFromTitle": "Z from (m)",
+    "zToTitle": "Z to (m)",
+    "placeholderZTo": "E.g.: 2.5",
+    "lithologyTitle": "Lithology (rock)",
+    "lithologicalDesc": "Rock description",
+    "placeholderNewLayerDesc": "Color, moisture, inclusions, fracturing...",
+    "deleteLayerConfirmTitle": "Delete layer?",
+    "deleteLayerConfirmBody": "The interval will be removed from the log",
+    "alert.trimmedNameTitle": "Empty name!",
+    "alert.trimmedNameDesc": "Enter a name",
+    "alert.saveSuccess": "Record saved!",
+    "alert.numberNotCorrect": "Invalid number or negative top depth.",
+    "alert.bottomDepthError": "Bottom depth must be strictly deeper than top depth.",
+    "alert.lithNotChosen": "Select a rock type.",
+    "alert.layerOverlap": "Layers overlap."
+  },
+  "statigraphyColumn": {
+    "title": "Stratigraphy column",
+    "depth": "Depth"
+  }
+}

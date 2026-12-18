@@ -1,0 +1,73 @@
+{
+  "common": {
+    "save": "Сақтау",
+    "add": "Қосу",
+    "delete": "Жою",
+    "cancel": "Бас тарту",
+    "saved": "Сақталды",
+    "error": "Қате",
+    "loading": "Жүктелуде..."
+  },
+  "navigationBar": {
+    "mapbtn": "Карта",
+    "settingsbtn": "Баптаулар"
+  },
+  "settings": {
+    "title": "Баптаулар",
+    "language": "Интерфейс тілі",
+    "syncTitle": "Сервермен синхрондау",
+    "syncStatus": "Оффлайн режим • API баптауын күтуде",
+    "darkThemeTrue": "Қосулы (әдепкі бойынша)",
+    "darkThemeFalse": "Ашық күнге арналған жарық схема",
+    "darkThemeTitle": "Қараңғы тақырып",
+    "accountTitle": "Геологтың есептік жазбасы",
+    "accountLogin": "Жүйеге кіру (JWT)"
+  },
+  "map": {
+    "mapstatusOffline": "Оффлайн .mbtiles",
+    "mapstatusVector": "Векторлық карта",
+    "points": "• Нүктелер:",
+    "newPoint": "Жаңа қазба нүктесі",
+    "placeholderPointName": "Атауы (мысалы, Ұңғ. 1)",
+    "placeholderPointBody": "Қысқаша сипаттама (тау жынысы, учаске...)",
+    "openPassport": "Төлқұжат пен қабаттарды ашу",
+    "alert.NoGPSTitle": "GPS қолжетімсіз",
+    "alert.NoGPSBody": "Телефон баптауларында қолданбаға геолокацияға рұқсат беріңіз."
+  },
+  "borehole": {
+    "passportTitle": "Нүкте төлқұжаты",
+    "boreholeName": "Атауы / Нөмірі",
+    "boreholeDesc": "Нүкте бойынша ескертпе",
+    "placeholderDesc": "Учаске, бедер, сулануы...",
+    "savePassport": "Төлқұжатты сақтау",
+    "deleteBorehole": "Ұңғыманы жою",
+    "deleteBoreholeConfirmBody": "Ұңғыма ішіндегі барлық деректерімен бірге жойылады",
+    "stratigraphyColumn": "Стратиграфиялық баған",
+    "depth": "Тереңдігі",
+    "depthTitle": "• Тереңдігі:",
+    "layersTitle": "Қабаттар",
+    "layerThickness": "қалыңдығы",
+    "emptyLayers": "Аралықтар әлі толтырылмаған. Қиманы жоғарыдан төмен қарай сипаттау үшін «Қабат қосу» түймесін басыңыз.",
+    "addLayer": "Қабат қосу",
+    "newLayer": "Жаңа стратиграфиялық қабат",
+    "zFromTitle": "Z басы (м)",
+    "zToTitle": "Z соңы (м)",
+    "placeholderZTo": "Мысалы: 2.5",
+    "lithologyTitle": "Литология (тау жынысы)",
+    "lithologicalDesc": "Тау жынысының сипаттамасы",
+    "placeholderNewLayerDesc": "Түсі, ылғалдылығы, қоспалары, жарықшақтылығы...",
+    "deleteLayerConfirmTitle": "Қабатты жою керек пе?",
+    "deleteLayerConfirmBody": "Аралық қимадан өшіріледі",
+    "alert.trimmedNameTitle": "Атау жолы бос!",
+    "alert.trimmedNameDesc": "Атауын енгізіңіз",
+    "alert.saveSuccess": "Жазба сақталды!",
+    "alert.numberNotCorrect": "Қате сан немесе теріс жабын тереңдігі.",
+    "alert.bottomDepthError": "Қабаттың табаны жабынынан міндетті түрде тереңірек болуы керек.",
+    "alert.lithNotChosen": "Тау жынысын таңдаңыз.",
+    "alert.layerOverlap": "Қабаттардың қиылысуы."
+  },
+  "statigraphyColumn": {
+    "title": "Стратиграфиялық баған",
+    "depth": "Тереңдігі"
+  }
+}

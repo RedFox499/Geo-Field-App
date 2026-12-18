@@ -7,6 +7,7 @@ Thumbs.db
 # Environment variables
 .env
 .env.*
+**/.env
 !.env.example
 
 # Offline GIS & Local DBs

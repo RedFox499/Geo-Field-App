@@ -1,0 +1,73 @@
+{
+  "common": {
+    "save": "Сохранить",
+    "add": "Добавить",
+    "delete": "Удалить",
+    "cancel": "Отмена",
+    "saved": "Сохранено",
+    "error": "Ошибка",
+    "loading": "Загрузка..."
+  },
+  "navigationBar": {
+    "mapbtn": "Карта",
+    "settingsbtn": "Настройки"
+  },
+  "settings": {
+    "title": "Настройки",
+    "language": "Язык интерфейса",
+    "syncTitle": "Синхронизация с сервером",
+    "syncStatus": "Оффлайн-режим • Ожидает настройки API",
+    "darkThemeTrue": "Включена (по умолчанию)",
+    "darkThemeFalse": "Светлая схема для яркого солнца",
+    "darkThemeTitle": "Тёмная тема",
+    "accountTitle": "Учётная запись геолога",
+    "accountLogin": "Вход в систему (JWT)"
+  },
+  "map": {
+    "mapstatusOffline": "Оффлайн .mbtiles",
+    "mapstatusVector": "Векторная карта",
+    "points": "• Точек:",
+    "newPoint": "Новая точка выработки",
+    "placeholderPointName": "Название (например, Скв. 1)",
+    "placeholderPointBody": "Краткое описание (порода, участок...)",
+    "openPassport": "Открыть паспорт и слои",
+    "alert.NoGPSTitle": "Нет доступа к GPS",
+    "alert.NoGPSBody": "Разрешите приложению доступ к геолокации в настройках телефона."
+  },
+  "borehole": {
+    "passportTitle": "Паспорт точки",
+    "boreholeName": "Название / Номер",
+    "boreholeDesc": "Примечание по точке",
+    "placeholderDesc": "Участок, рельеф, обводнённость...",
+    "savePassport": "Сохранить паспорт",
+    "deleteBorehole": "Удалить скважину",
+    "deleteBoreholeConfirmBody": "Скважина со всеми данными внутри будет удалена",
+    "stratigraphyColumn": "Стратиграфическая колонка",
+    "depth": "Забой",
+    "depthTitle": "• Глубина:",
+    "layersTitle": "Слои",
+    "layerThickness": "мощность",
+    "emptyLayers": "Интервалы ещё не заполнены. Нажмите «Добавить слой», чтобы начать описание разреза сверху вниз.",
+    "addLayer": "Добавить слой",
+    "newLayer": "Новый стратиграфический слой",
+    "zFromTitle": "Z от (м)",
+    "zToTitle": "Z до (м)",
+    "placeholderZTo": "Например: 2.5",
+    "lithologyTitle": "Литология (порода)",
+    "lithologicalDesc": "Описание породы",
+    "placeholderNewLayerDesc": "Цвет, влажность, включения, трещиноватость...",
+    "deleteLayerConfirmTitle": "Удалить слой?",
+    "deleteLayerConfirmBody": "Интервал будет удалён из разреза",
+    "alert.trimmedNameTitle": "Пустая строка имени!",
+    "alert.trimmedNameDesc": "Введите имя",
+    "alert.saveSuccess": "Запись сохранена!",
+    "alert.numberNotCorrect": "Некорректное число или отрицательная кровля.",
+    "alert.bottomDepthError": "Подошва должна быть строго глубже кровли.",
+    "alert.lithNotChosen": "Выберите породу.",
+    "alert.layerOverlap": "Пересечение слоёв."
+  },
+  "statigraphyColumn": {
+    "title": "Стратиграфическая колонка",
+    "depth": "Забой"
+  }
+}

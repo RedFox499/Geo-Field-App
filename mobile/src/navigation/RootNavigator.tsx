@@ -9,6 +9,9 @@ import { useTheme } from '../theme/ThemeContext';
 import { MapScreen } from '../screens/MapScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { BoreholeDetailScreen } from '../screens/BoreholeDetailScreen';
+import { useTranslation } from 'react-i18next';
+import { AppLanguage } from '../i18n';
+
 
 export type RootStackParamList = {
   MainTabs: undefined;
@@ -20,11 +23,21 @@ export type MainTabParamList = {
   SettingsTab: undefined;
 };
 
+
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 const FloatingTabs: React.FC = () => {
   const { colors } = useTheme();
+
+  const { t, i18n } = useTranslation();
+  const currentLang = i18n.language as AppLanguage;
+
+  const LANGUAGES: { code: AppLanguage; label: string }[] = [
+  { code: 'kk', label: 'Қазақша' },
+  { code: 'ru', label: 'Русский' },
+  { code: 'en', label: 'English' },
+  ];
 
   return (
     <Tab.Navigator
@@ -62,12 +75,12 @@ const FloatingTabs: React.FC = () => {
       <Tab.Screen
         name="MapTab"
         component={MapScreen}
-        options={{ tabBarLabel: 'Карта' }}
+        options={{ tabBarLabel: t('navigationBar.mapbtn') }}
       />
       <Tab.Screen
         name="SettingsTab"
         component={SettingsScreen}
-        options={{ tabBarLabel: 'Настройки' }}
+        options={{ tabBarLabel: t('navigationBar.settingsbtn') }}
       />
     </Tab.Navigator>
   );

@@ -3,14 +3,24 @@ import { View, Text, StyleSheet, Switch, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
+import { useTranslation } from 'react-i18next';
+import { AppLanguage } from '../i18n';
 
 export const SettingsScreen: React.FC = () => {
   const { colors, toggleTheme } = useTheme();
   const isDark = colors.mode === 'dark';
-  
+  const { t, i18n } = useTranslation();
+  const currentLang = i18n.language as AppLanguage;
+
+  const LANGUAGES: { code: AppLanguage; label: string }[] = [
+  { code: 'kk', label: 'Қазақша' },
+  { code: 'ru', label: 'Русский' },
+  { code: 'en', label: 'English' },
+  ];
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <Text style={[styles.header, { color: colors.textPrimary }]}>Настройки</Text>
+      <Text style={[styles.header, { color: colors.textPrimary }]}>{t('settings.title')}</Text>
 
       {/* Блок оформления */}
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -18,9 +28,9 @@ export const SettingsScreen: React.FC = () => {
           <View style={styles.rowLeft}>
             <Ionicons name={isDark ? 'moon' : 'sunny'} size={22} color={colors.accent} />
             <View style={styles.labelGroup}>
-              <Text style={[styles.title, { color: colors.textPrimary }]}>Тёмная тема</Text>
+              <Text style={[styles.title, { color: colors.textPrimary }]}>{t('settings.darkThemeTitle')}</Text>
               <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-                {isDark ? 'Включена (по умолчанию)' : 'Светлая схема для яркого солнца'}
+                {isDark ? t('settings.darkThemeTrue') : t('settings.darkThemeFalse')}
               </Text>
             </View>
           </View>
@@ -39,9 +49,9 @@ export const SettingsScreen: React.FC = () => {
           <View style={styles.rowLeft}>
             <Ionicons name="cloud-upload-outline" size={22} color={colors.accent} />
             <View style={styles.labelGroup}>
-              <Text style={[styles.title, { color: colors.textPrimary }]}>Синхронизация с сервером</Text>
+              <Text style={[styles.title, { color: colors.textPrimary }]}>{t('settings.syncTitle')}</Text>
               <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-                Оффлайн-режим • Ожидает настройки API
+                {t('settings.syncStatus')}
               </Text>
             </View>
           </View>
@@ -54,14 +64,42 @@ export const SettingsScreen: React.FC = () => {
           <View style={styles.rowLeft}>
             <Ionicons name="person-circle-outline" size={22} color={colors.accent} />
             <View style={styles.labelGroup}>
-              <Text style={[styles.title, { color: colors.textPrimary }]}>Учётная запись геолога</Text>
+              <Text style={[styles.title, { color: colors.textPrimary }]}>{t('settings.accountTitle')}</Text>
               <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-                Вход в систему (JWT)
+                {t('settings.accountLogin')}
               </Text>
             </View>
           </View>
           <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
         </Pressable>
+      </View>
+
+      <Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: '600', marginBottom: 8 }}>
+        {t('settings.language')}
+      </Text>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {LANGUAGES.map((lang) => {
+          const isActive = currentLang === lang.code;
+          return (
+            <Pressable
+              key={lang.code}
+              onPress={() => i18n.changeLanguage(lang.code)}
+              style={{
+                flex: 1,
+                paddingVertical: 10,
+                borderRadius: 10,
+                alignItems: 'center',
+                borderWidth: 1,
+                borderColor: isActive ? colors.accent : colors.border,
+                backgroundColor: isActive ? colors.accent : colors.surface,
+              }}
+            >
+              <Text style={{ color: isActive ? '#ffffff' : colors.textPrimary, fontWeight: '600' }}>
+                {lang.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
     </SafeAreaView>
   );

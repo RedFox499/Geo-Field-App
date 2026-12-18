@@ -29,7 +29,8 @@ import { RootStackParamList } from '../navigation/RootNavigator';
 import { Borehole } from '../types/geology';
 import { boreholeRepo } from '../db/repositories/boreholeRepo';
 import { resolveMapStyle, ActiveMapSource } from '../map/mapStyle';
-
+import { useTranslation } from 'react-i18next';
+import { AppLanguage } from '../i18n';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList, 'MainTabs'>;
 
@@ -53,7 +54,15 @@ export const MapScreen: React.FC = () => {
   const [nameInput, setNameInput] = useState('');
   const [descInput, setDescInput] = useState('');
 
+  const { t, i18n } = useTranslation();
+  const currentLang = i18n.language as AppLanguage;
 
+  const LANGUAGES: { code: AppLanguage; label: string }[] = [
+  { code: 'kk', label: 'Қазақша' },
+  { code: 'ru', label: 'Русский' },
+  { code: 'en', label: 'English' },
+  ];
+  
   useEffect(() => {
     Animated.spring(panelAnim, {
       toValue: selectedBorehole ? 1 : 0,
@@ -158,8 +167,8 @@ export const MapScreen: React.FC = () => {
     const { status } = await Location.requestForegroundPermissionsAsync();
     if (status !== 'granted') {
       Alert.alert(
-        'Нет доступа к GPS',
-        'Разрешите приложению доступ к геолокации в настройках телефона.'
+        t('map.alert.NoGPSTitle'),
+        t('map.alert.NoGPSBody')
       );
       return null;
     }
@@ -302,7 +311,7 @@ export const MapScreen: React.FC = () => {
               </Text>
               <Text style={[styles.bottomCardCoords, { color: colors.textSecondary }]}>
                 {selectedBorehole.latitude.toFixed(5)}, {selectedBorehole.longitude.toFixed(5)}
-                {selectedBorehole.totalDepth > 0 ? ` • Глубина: ${selectedBorehole.totalDepth} м` : ''}
+                {selectedBorehole.totalDepth > 0 ? ` ${t('borehole.depthTitle')} ${selectedBorehole.totalDepth} м` : ''}
               </Text>
             </View>
 
@@ -329,7 +338,7 @@ export const MapScreen: React.FC = () => {
             style={[styles.openDetailBtn, { backgroundColor: colors.accent }]}
           >
             <Text style={[styles.openDetailText, { color: colors.accentText }]}>
-              Открыть паспорт и слои
+              {t('map.openPassport')}
             </Text>
             <Ionicons name="arrow-forward" size={18} color={colors.accentText} />
           </Pressable>
@@ -353,7 +362,7 @@ export const MapScreen: React.FC = () => {
             ]}
           />
           <Text style={[styles.modeBadgeText, { color: colors.textPrimary }]}>
-            {mapSource.isOffline ? 'Оффлайн .mbtiles' : 'Векторная карта'} • Точек: {boreholes.length}
+            {mapSource.isOffline ? t('map.mapstatusOffline') : t('map.mapstatusVector')} {t('map.points')} {boreholes.length}
           </Text>
         </View>
       )}
@@ -396,12 +405,12 @@ export const MapScreen: React.FC = () => {
         >
           <View style={styles.modalOverlay}>
             <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Новая точка выработки</Text>
+              <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>{t('map.newPoint')}</Text>
 
               <TextInput
                 value={nameInput}
                 onChangeText={setNameInput}
-                placeholder="Название (например, Скв. 1)"
+                placeholder={t('map.placeholderPointName')}
                 placeholderTextColor={colors.textSecondary}
                 style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.background }]}
               />
@@ -409,7 +418,7 @@ export const MapScreen: React.FC = () => {
               <TextInput
                 value={descInput}
                 onChangeText={setDescInput}
-                placeholder="Краткое описание (порода, участок...)"
+                placeholder={t('map.placeholderPointBody')}
                 placeholderTextColor={colors.textSecondary}
                 multiline
                 style={[styles.input, styles.textArea, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.background }]}
@@ -420,14 +429,14 @@ export const MapScreen: React.FC = () => {
                   onPress={() => setDraftCoords(null)}
                   style={[styles.modalBtn, { backgroundColor: colors.surfaceElevated }]}
                 >
-                  <Text style={{ color: colors.textPrimary, fontWeight: '600' }}>Отменить</Text>
+                  <Text style={{ color: colors.textPrimary, fontWeight: '600' }}>{t('common.cancel')}</Text>
                 </Pressable>
 
                 <Pressable
                   onPress={handleConfirmCreate}
                   style={[styles.modalBtn, { backgroundColor: colors.accent }]}
                 >
-                  <Text style={{ color: colors.accentText, fontWeight: '700' }}>Сохранить</Text>
+                  <Text style={{ color: colors.accentText, fontWeight: '700' }}>{t('common.save')}</Text>
                 </Pressable>
               </View>
             </View>
