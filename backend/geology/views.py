@@ -1,3 +1,96 @@
-from django.shortcuts import render
+from rest_framework import viewsets
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from django.db import transaction
+from .serializers import StratigraphyLayerSerializer, BoreholeSerializer, LithologyCatalogSerializer
+from .models import StratigraphyLayer, Borehole, LithologyCatalog
 
-# Create your views here.
+class LithologyCatalogViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = LithologyCatalog.objects.all()
+    serializer_class = LithologyCatalogSerializer
+    permission_classes = [IsAuthenticated]
+
+class BoreholeViewSet(viewsets.ModelViewSet):
+    queryset = Borehole.objects.all()
+    serializer_class = BoreholeSerializer
+    permission_classes = [IsAuthenticated]
+
+class StratigraphyLayerViewSet(viewsets.ModelViewSet):
+    queryset = StratigraphyLayer.objects.all()
+    serializer_class = StratigraphyLayerSerializer
+    permission_classes = [IsAuthenticated]
+
+class SyncPushView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        boreholes = request.data.get('boreholes', [])
+        layers = request.data.get('layers', [])
+        deleted_layer_ids = request.data.get('deleted_layer_ids', [])
+        deleted_borehole_ids = request.data.get('deleted_borehole_ids', [])
+
+        if not isinstance(deleted_layer_ids, list):
+            return Response({'error': 'deleted_layer_ids is not a list'}, status=400)
+        if not isinstance(deleted_borehole_ids, list):
+            return Response({'error': 'deleted_borehole_ids is not a list'}, status=400)
+        if not isinstance(layers, list):
+            return Response({'error': 'Layers is not a list'}, status=400)
+        if not isinstance(boreholes, list):
+            return Response({'error': 'Borehole is not a list'}, status=400)
+
+        stats = {
+            'boreholes_created': 0, 'boreholes_updated': 0, 'boreholes_skipped': 0,
+            'boreholes_deleted': 0, 'layers_created': 0, 'layers_updated': 0,
+            'layers_skipped': 0, 'layers_deleted': 0,
+        }
+
+        with transaction.atomic():
+            for item in boreholes:
+                obj_id = item.get('id')
+                existing = Borehole.objects.filter(id=obj_id).first()
+
+                if existing is None:
+                    serializer = BoreholeSerializer(data=item)
+                    serializer.is_valid(raise_exception=True)
+                    serializer.save()
+                    stats['boreholes_created'] += 1
+                else:
+                    serializer = BoreholeSerializer(existing, data=item)
+                    serializer.is_valid(raise_exception=True)
+                    incoming_updated_at = serializer.validated_data.get('updated_at')
+                    if incoming_updated_at is None or incoming_updated_at >= existing.updated_at:
+                        serializer.save()
+                        stats['boreholes_updated'] += 1
+                    else:
+                        stats['boreholes_skipped'] += 1
+
+            for item in layers:
+                obj_id = item.get('id')
+                existing = StratigraphyLayer.objects.filter(id=obj_id).first()
+
+                if existing is None:
+                    serializer = StratigraphyLayerSerializer(data=item)
+                    serializer.is_valid(raise_exception=True)
+                    serializer.save()
+                    stats['layers_created'] += 1
+                else:
+                    serializer = StratigraphyLayerSerializer(existing, data=item)
+                    serializer.is_valid(raise_exception=True)
+                    incoming_updated_at = serializer.validated_data.get('updated_at')
+                    if incoming_updated_at is None or incoming_updated_at >= existing.updated_at:
+                        serializer.save()
+                        stats['layers_updated'] += 1
+                    else:
+                        stats['layers_skipped'] += 1
+
+            _, layer_del_details = StratigraphyLayer.objects.filter(id__in=deleted_layer_ids).delete()
+            stats['layers_deleted'] += layer_del_details.get('geology.StratigraphyLayer', 0)
+
+            _, bh_del_details = Borehole.objects.filter(id__in=deleted_borehole_ids).delete()
+            stats['boreholes_deleted'] += bh_del_details.get('geology.Borehole', 0)
+            stats['layers_deleted'] += bh_del_details.get('geology.StratigraphyLayer', 0)
+        return Response(stats)
+                
+                    
+        

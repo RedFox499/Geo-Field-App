@@ -77,7 +77,7 @@ class StratigraphyLayer(models.Model):
         ]
 
     def __str__(self):
-        return self.borehole
+        return self.borehole.name
     
 
     
