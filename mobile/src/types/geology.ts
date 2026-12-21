@@ -2,7 +2,9 @@ export type BoreholeType = 'borehole' | 'pit' | 'outcrop'; // скважина, 
 
 export interface LithologyItem {
   code: string;       
-  name: string;       
+  nameRu: string;  
+  nameEn: string;
+  nameKk: string;   
   colorHex: string;    
   patternType: 'dots' | 'dashes' | 'bricks' | 'crosses' | 'solid';
 }

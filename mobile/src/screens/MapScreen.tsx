@@ -31,6 +31,10 @@ import { boreholeRepo } from '../db/repositories/boreholeRepo';
 import { resolveMapStyle, ActiveMapSource } from '../map/mapStyle';
 import { useTranslation } from 'react-i18next';
 import { AppLanguage } from '../i18n';
+import { authStorage } from '../api/authStorage';
+import { AuthRequiredError } from '../api/apiClient';
+import { syncPendingChanges } from '../services/syncService';
+import { LoginModal } from '../components/LoginModal';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList, 'MainTabs'>;
 
@@ -53,6 +57,11 @@ export const MapScreen: React.FC = () => {
   const [draftCoords, setDraftCoords] = useState<[number, number] | null>(null);
   const [nameInput, setNameInput] = useState('');
   const [descInput, setDescInput] = useState('');
+
+  const [pendingCount, setPendingCount] = useState(0);
+  const [loginVisible, setLoginVisible] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+
 
   const { t, i18n } = useTranslation();
   const currentLang = i18n.language as AppLanguage;
@@ -135,6 +144,7 @@ export const MapScreen: React.FC = () => {
     })
 
     setBoreholes((prev) => [created, ...prev]);
+    setPendingCount(boreholeRepo.getPendingSyncCount());
     setDraftCoords(null);
   };
 
@@ -155,6 +165,7 @@ export const MapScreen: React.FC = () => {
   const loadBoreholes = useCallback(() => {
     const items = boreholeRepo.getAll();
     setBoreholes(items);
+    setPendingCount(boreholeRepo.getPendingSyncCount());
   }, []);
 
   useFocusEffect(
@@ -221,6 +232,42 @@ export const MapScreen: React.FC = () => {
     openCreateModal(lngLat);
   };
 
+  const handleSyncPress = async () => {
+    if (syncing) return;
+
+    if (!authStorage.getTokens()) {
+      setLoginVisible(true);
+      return;
+    }
+
+    setSyncing(true);
+    try {
+      const result = await syncPendingChanges();
+      loadBoreholes();
+
+      if (!result.pushed || !result.stats) {
+        Alert.alert('Синхронизация', 'Нет несинхронизированных изменений');
+      } else {
+        const s = result.stats;
+        Alert.alert(
+          'Готово',
+          `Скважин: +${s.boreholes_created} / ~${s.boreholes_updated} / -${s.boreholes_deleted}\n` +
+          `Слоёв: +${s.layers_created} / ~${s.layers_updated} / -${s.layers_deleted}`
+        );
+      }
+    } catch (e: unknown) {
+      if (e instanceof AuthRequiredError) {
+        setLoginVisible(true);
+        return;
+      }
+      Alert.alert(
+        'Ошибка синхронизации',
+        e instanceof Error ? e.message : 'Неизвестная ошибка'
+      );
+    } finally {
+      setSyncing(false);
+    }
+  };
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {mapSource ? (
@@ -443,6 +490,28 @@ export const MapScreen: React.FC = () => {
           </View>
         </Modal>
       </Animated.View>
+      <Pressable
+        style={[styles.syncButton, { backgroundColor: colors.accent }]}
+        onPress={handleSyncPress}
+        disabled={syncing}
+      >
+        {syncing ? (
+          <ActivityIndicator size="small" color={colors.accentText} />
+        ) : (
+          <Text style={[styles.syncButtonText, { color: colors.accentText }]}>
+            {pendingCount > 0 ? `Синхр. (${pendingCount})` : 'Синхр.'}
+          </Text>
+        )}
+      </Pressable>
+
+      <LoginModal
+        visible={loginVisible}
+        onClose={() => setLoginVisible(false)}
+        onSuccess={() => {
+          setLoginVisible(false);
+          handleSyncPress();
+        }}
+      />
     </View>
   );
 };
@@ -616,5 +685,20 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 18,
     borderRadius: 12,
+  },
+  syncButton: {
+    position: 'absolute',
+    top: 96,
+    left: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 20,
+    minWidth: 96,
+    alignItems: 'center',
+    elevation: 5,
+  },
+  syncButtonText: {
+    fontWeight: '700',
+    fontSize: 13,
   },
 });

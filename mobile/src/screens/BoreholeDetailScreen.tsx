@@ -19,8 +19,7 @@ import { boreholeRepo } from '../db/repositories/boreholeRepo';
 import { StratigraphyColumn } from '../components/StratigraphyColumn'
 import { useTranslation } from 'react-i18next';
 import { AppLanguage } from '../i18n';
-
-
+import { getLithologyName } from '../db/repositories/lithologyRepo';
 
 type DetailRouteProp = RouteProp<RootStackParamList, 'BoreholeDetail'>;
 
@@ -50,15 +49,6 @@ export const BoreholeDetailScreen: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const { t, i18n } = useTranslation();
-  const currentLang = i18n.language as AppLanguage;
-
-  const LANGUAGES: { code: AppLanguage; label: string }[] = [
-  { code: 'kk', label: 'Қазақша' },
-  { code: 'ru', label: 'Русский' },
-  { code: 'en', label: 'English' },
-  ];
-
-
 
   // Словарь быстрого поиска породы по коду: { 'SAND': LithologyItem, ... }
   const catalogMap = useMemo(() => {
@@ -68,6 +58,7 @@ export const BoreholeDetailScreen: React.FC = () => {
     });
     return map;
   }, [catalog]);
+
 
   const loadData = () => {
     let findBorehole = boreholeRepo.getById(boreholeId);
@@ -97,6 +88,7 @@ export const BoreholeDetailScreen: React.FC = () => {
     };
     boreholeRepo.update(borehole.id, {name: trimmedName, description: descInput.trim()});
     loadData();
+    
     Alert.alert(t('common.saved'), t('borehole.alert.saveSuccess'));
   };
 
@@ -242,6 +234,7 @@ export const BoreholeDetailScreen: React.FC = () => {
         ) : (
           layers.map((layer) => {
             const lith = catalogMap[layer.lithologyCode];
+
             const thickness = (layer.depthTo - layer.depthFrom).toFixed(2);
 
             return (
@@ -266,7 +259,7 @@ export const BoreholeDetailScreen: React.FC = () => {
                   </View>
 
                   <Text style={[styles.lithTitle, { color: colors.textPrimary }]}>
-                    {lith ? `${lith.name} (${lith.code})` : layer.lithologyCode}
+                    {lith ? `${getLithologyName(lith, i18n.language)} (${lith.code})` : layer.lithologyCode}
                   </Text>
 
                   {layer.description ? (
@@ -343,7 +336,7 @@ export const BoreholeDetailScreen: React.FC = () => {
                         fontSize: 13,
                       }}
                     >
-                      {item.name}
+                      {getLithologyName(item, i18n.language)}
                     </Text>
                   </Pressable>
                 );

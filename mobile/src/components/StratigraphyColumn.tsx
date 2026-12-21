@@ -5,6 +5,7 @@ import { StratigraphyLayer, LithologyItem } from '../types/geology';
 import { useTheme } from '../theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import { AppLanguage } from '../i18n';
+import { getLithologyName } from '../db/repositories/lithologyRepo';
 
 interface Props {
   layers: StratigraphyLayer[];
@@ -100,7 +101,7 @@ export const StratigraphyColumn: React.FC<Props> = ({
             colorHex: lith?.colorHex ?? '#94a3b8',
             patternType: lith?.patternType ?? 'solid',
             code: layer.lithologyCode,
-            name: lith?.name ?? layer.lithologyCode,
+            name: getLithologyName(lith, i18n.language) || layer.lithologyCode,
         };
     });
   }, [layers, catalogMap, scale]);

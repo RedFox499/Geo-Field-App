@@ -19,11 +19,14 @@ export const initDatabase = (): void => {
   db.executeSync(`
     CREATE TABLE IF NOT EXISTS lithology_catalog (
       code TEXT PRIMARY KEY NOT NULL,
-      name TEXT NOT NULL,
+      name_ru TEXT NOT NULL,
+      name_en TEXT NOT NULL,
+      name_kk TEXT NOT NULL,
       color_hex TEXT NOT NULL,
       pattern_type TEXT NOT NULL
     );
   `);
+
 
   // 2. Выработки / Скважины
   db.executeSync(`
@@ -67,29 +70,56 @@ export const initDatabase = (): void => {
       created_at TEXT NOT NULL
     );
   `);
-
+  migrateLithologyCatalog(db);
   seedDefaultLithology(db);
 };
 
+const migrateLithologyCatalog = (db: DB): void => {
+  const info = db.executeSync('PRAGMA table_info(lithology_catalog);');
+  const cols = (info.rows ?? []).map((row) => String(row.name));
+
+  if (cols.includes('name_ru')) return;
+
+  if (cols.includes('name')) {
+    db.executeSync('ALTER TABLE lithology_catalog RENAME COLUMN name TO name_ru;');
+  } else {
+    db.executeSync("ALTER TABLE lithology_catalog ADD COLUMN name_ru TEXT NOT NULL DEFAULT '';");
+  }
+  db.executeSync("ALTER TABLE lithology_catalog ADD COLUMN name_en TEXT NOT NULL DEFAULT '';");
+  db.executeSync("ALTER TABLE lithology_catalog ADD COLUMN name_kk TEXT NOT NULL DEFAULT '';");
+};
+
+
 // Наполняем базовый справочник пород, если таблица пустая
 const seedDefaultLithology = (db: DB): void => {
-  const res = db.executeSync('SELECT COUNT(*) as cnt FROM lithology_catalog;');
-  const count = Number(res.rows?.[0]?.cnt ?? 0);
-  if (count > 0) return;
 
-  const defaultRocks = [
-    ['Q_soil', 'Почвенно-растительный слой', '#5D4037', 'solid'],
-    ['Q_loam', 'Суглинок', '#D7A86E', 'dashes'],
-    ['Q_clay', 'Глина', '#8D6E63', 'dashes'],
-    ['Q_sand', 'Песок кварцевый', '#FDE047', 'dots'],
-    ['C_lmst', 'Известняк', '#93C5FD', 'bricks'],
-    ['PR_grn', 'Гранит', '#FDA4AF', 'crosses'],
+  const defaultRocks: [string, string, string, string, string, string][] = [
+    ['Q_soil', 'Почвенно-растительный слой', 'Topsoil', 'Топырақ-өсімдік қабаты', '#5D4037', 'solid'],
+    ['Q_loam', 'Суглинок', 'Loam', 'Саздақ', '#D7A86E', 'dashes'],
+    ['Q_clay', 'Глина', 'Clay', 'Саз', '#8D6E63', 'dashes'],
+    ['Q_sand', 'Песок кварцевый', 'Quartz sand', 'Кварц құмы', '#FDE047', 'dots'],
+    ['Q_lmst', 'Известняк', 'Limestone', 'Әктас', '#93C5FD', 'bricks'],
+    ['PR_grn', 'Гранит', 'Granite', 'Гранит', '#FDA4AF', 'crosses'],
   ];
 
-  for (const [code, name, colorHex, patternType] of defaultRocks) {
+  for (const [code, nameRu, nameEn, nameKk, colorHex, patternType] of defaultRocks) {
     db.executeSync(
-      'INSERT INTO lithology_catalog (code, name, color_hex, pattern_type) VALUES (?, ?, ?, ?);',
-      [code, name, colorHex, patternType]
+      `INSERT OR IGNORE INTO lithology_catalog
+       (code, name_ru, name_en, name_kk, color_hex, pattern_type)
+       VALUES (?, ?, ?, ?, ?, ?);`,
+      [code, nameRu, nameEn, nameKk, colorHex, patternType]
+    );
+    db.executeSync(
+      `UPDATE lithology_catalog
+       SET name_ru = ?, name_en = ?, name_kk = ?
+       WHERE code = ? AND (name_en = '' OR name_kk = '');`,
+      [nameRu, nameEn, nameKk, code]
     );
   }
+  db.executeSync(
+  "UPDATE stratigraphy_layers SET lithology_code = 'Q_lmst' WHERE lithology_code = 'C_lmst';"
+  );
+  db.executeSync("DELETE FROM lithology_catalog WHERE code = 'C_lmst';");
+
 };
+

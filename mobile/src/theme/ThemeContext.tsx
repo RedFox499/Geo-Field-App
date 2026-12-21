@@ -22,8 +22,8 @@ export interface ThemeColors {
 
 const darkColors: ThemeColors = {
   mode: 'dark',
-  background: '#141414',
-  surface: '#222222',
+  background: '#000000',
+  surface: '#111111',
   surfaceElevated: '#242F3D',
   textPrimary: '#F3F6F9',
   textSecondary: '#ffffff',

@@ -75,12 +75,13 @@ export const boreholeRepo = {
 
   getCatalog(): LithologyItem[] {
     const db = getDb();
-    const res = db.executeSync('SELECT * FROM lithology_catalog ORDER BY name ASC;');
+    const res = db.executeSync('SELECT * FROM lithology_catalog ORDER BY name_en ASC;');
     const rows = res.rows ?? [];
-
     return rows.map((row) => ({
         code: String(row.code),
-        name: String(row.name),
+        nameEn: String(row.name_en),
+        nameRu: String(row.name_ru),
+        nameKk: String(row.name_kk),
         colorHex: String(row.color_hex),
         patternType: row.pattern_type as LithologyItem['patternType']
     }))
