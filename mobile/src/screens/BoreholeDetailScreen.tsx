@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,7 +7,12 @@ import {
   TextInput,
   Pressable,
   Modal,
+  useWindowDimensions,
   Alert,
+  Animated,
+  Keyboard,
+  NativeSyntheticEvent,
+  NativeScrollEvent,
 } from 'react-native';
 import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,6 +25,7 @@ import { StratigraphyColumn } from '../components/StratigraphyColumn'
 import { useTranslation } from 'react-i18next';
 import { AppLanguage } from '../i18n';
 import { getLithologyName } from '../db/repositories/lithologyRepo';
+import { center } from '@shopify/react-native-skia';
 
 type DetailRouteProp = RouteProp<RootStackParamList, 'BoreholeDetail'>;
 
@@ -48,6 +54,32 @@ export const BoreholeDetailScreen: React.FC = () => {
   // Меню трёх точек справа сверху
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
+  const { width } = useWindowDimensions();
+  const pagerRef = useRef<ScrollView>(null);
+  const [activeTab, setActiveTab] = useState(0);
+  const tabs = ['Паспорт', `Слои (${layers.length})`, 'Колонка'];
+
+  const goToTab = (index: number) => {
+    Keyboard.dismiss();
+    setActiveTab(index);
+    pagerRef.current?.scrollTo({ x: index * width, animated: true });
+  };
+
+  const scrollX = useRef(new Animated.Value(0)).current;
+  const tabWidth = width / tabs.length;
+
+  const indicatorTranslateX = scrollX.interpolate({
+    inputRange: [0, width * (tabs.length - 1)],
+    outputRange: [0, tabWidth * (tabs.length - 1)],
+    extrapolate: 'clamp',
+  });
+  const handleTabScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const index = Math.round(e.nativeEvent.contentOffset.x / width);
+    if (index !== activeTab) {
+      Keyboard.dismiss();
+      setActiveTab(index);
+    }
+  };
   const { t, i18n } = useTranslation();
 
   // Словарь быстрого поиска породы по коду: { 'SAND': LithologyItem, ... }
@@ -172,111 +204,174 @@ export const BoreholeDetailScreen: React.FC = () => {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Блок 1: Паспорт выработки */}
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('borehole.passportTitle')}</Text>
-
-          <Text style={[styles.label, { color: colors.textSecondary }]}>{t('borehole.boreholeName')}</Text>
-          <TextInput
-            value={nameInput}
-            onChangeText={setNameInput}
-            style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.background }]}
-          />
-
-          <Text style={[styles.label, { color: colors.textSecondary }]}>{t('borehole.boreholeDesc')}</Text>
-          <TextInput
-            value={descInput}
-            onChangeText={setDescInput}
-            multiline
-            placeholder={t('borehole.placeholderDesc')}
-            placeholderTextColor={colors.textSecondary}
-            style={[styles.input, styles.textArea, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.background }]}
-          />
-
-          <Pressable
-            onPress={handleSavePassport}
-            style={[styles.savePassportBtn, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
-          >
-            <Ionicons name="checkmark-circle-outline" size={18} color={colors.accent} />
-            <Text style={[styles.savePassportText, { color: colors.accent }]}>{t('borehole.savePassport')}</Text>
-          </Pressable>
-        </View>
-
-        <StratigraphyColumn
-          layers={layers}
-          catalogMap={catalogMap}
-          totalDepth={borehole.totalDepth}
-        />
-
-        {/* Блок 2: Стратиграфические интервалы */}
-        <View style={styles.layersHeader}>
-          
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary, marginBottom: 0 }]}>
-            
-            {t('borehole.layersTitle')} ({layers.length})
-          </Text>
-          <Pressable
-            onPress={openAddLayerModal}
-            style={[styles.addLayerBtn, { backgroundColor: colors.accent }]}
-          >
-            <Ionicons name="add" size={18} color={colors.accentText} />
-            <Text style={[styles.addLayerBtnText, { color: colors.accentText }]}>{t('borehole.addLayer')}</Text>
-          </Pressable>
-        </View>
-
-        {layers.length === 0 ? (
-          <View style={[styles.emptyBox, { borderColor: colors.border }]}>
-            <Text style={{ color: colors.textSecondary, textAlign: 'center' }}>
-              {t('borehole.emptyLayers')}
-            </Text>
-          </View>
-        ) : (
-          layers.map((layer) => {
-            const lith = catalogMap[layer.lithologyCode];
-
-            const thickness = (layer.depthTo - layer.depthFrom).toFixed(2);
-
-            return (
-              <View
-                key={layer.id}
-                style={[styles.layerCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      {/* вкладки */ }
+      <View style={[styles.tabBar, { borderBottomColor: colors.border, backgroundColor: colors.surface }]}>
+        {tabs.map((label, index) => {
+          const isActive = activeTab === index;
+          return (
+            <Pressable
+              key={index}
+              onPress={() => goToTab(index)}
+              style={styles.tabItem}
+            >
+              <Text
+                style={[
+                  styles.tabLabel,
+                  { color: isActive ? colors.accent : colors.textSecondary },
+                ]}
+                numberOfLines={1}
               >
-                <View
-                  style={[
-                    styles.lithColorBar,
-                    { backgroundColor: lith?.colorHex ?? colors.accent },
-                  ]}
-                />
-                <View style={styles.layerBody}>
-                  <View style={styles.layerTopRow}>
-                    <Text style={[styles.depthBadge, { color: colors.accent }]}>
-                      {layer.depthFrom.toFixed(2)} — {layer.depthTo.toFixed(2)} м
-                    </Text>
-                    <Text style={[styles.thicknessText, { color: colors.textSecondary }]}>
-                      {t('borehole.layerThickness')} {thickness} м
-                    </Text>
-                  </View>
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
 
-                  <Text style={[styles.lithTitle, { color: colors.textPrimary }]}>
-                    {lith ? `${getLithologyName(lith, i18n.language)} (${lith.code})` : layer.lithologyCode}
-                  </Text>
+        <Animated.View
+          style={[
+            styles.tabIndicator,
+            {
+              width: tabWidth,
+              backgroundColor: colors.accent,
+              transform: [{ translateX: indicatorTranslateX }],
+            },
+          ]}
+        />
+      </View>
 
-                  {layer.description ? (
-                    <Text style={[styles.layerDesc, { color: colors.textSecondary }]}>
-                      {layer.description}
-                    </Text>
-                  ) : null}
-                </View>
-
-                <Pressable onPress={() => handleDeleteLayer(layer.id)} style={styles.deleteBtn}>
-                  <Ionicons name="trash-outline" size={20} color="#ef4444" />
-                </Pressable>
-              </View>
-            );
-          })
+      <Animated.ScrollView
+        ref={pagerRef}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        scrollEventThrottle={1}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { x: scrollX } } }],
+          { useNativeDriver: true }
         )}
-      </ScrollView>
+        onMomentumScrollEnd={handleTabScrollEnd}
+        onScrollBeginDrag={Keyboard.dismiss}
+        style={styles.pager}
+      >
+        {/* Вкладка 1: Паспорт выработки */}
+        <ScrollView
+          style={{ width }}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('borehole.passportTitle')}</Text>
+
+            <Text style={[styles.label, { color: colors.textSecondary }]}>{t('borehole.boreholeName')}</Text>
+            <TextInput
+              value={nameInput}
+              onChangeText={setNameInput}
+              style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.background }]}
+            />
+
+            <Text style={[styles.label, { color: colors.textSecondary }]}>{t('borehole.boreholeDesc')}</Text>
+            <TextInput
+              value={descInput}
+              onChangeText={setDescInput}
+              multiline
+              placeholder={t('borehole.placeholderDesc')}
+              placeholderTextColor={colors.textSecondary}
+              style={[styles.input, styles.textArea, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.background }]}
+            />
+
+            <Pressable
+              onPress={handleSavePassport}
+              style={[styles.savePassportBtn, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
+            >
+              <Ionicons name="checkmark-circle-outline" size={18} color={colors.accent} />
+              <Text style={[styles.savePassportText, { color: colors.accent }]}>{t('borehole.savePassport')}</Text>
+            </Pressable>
+          </View>
+
+        </ScrollView>
+        
+        <ScrollView style={{ width }} contentContainerStyle={styles.scrollContent}>
+           {/* Блок 2: Стратиграфические интервалы */}
+            <View style={styles.layersHeader}>
+              
+              <Text style={[styles.sectionTitle, { color: colors.textPrimary, marginBottom: 0 }]}>
+                
+                {t('borehole.layersTitle')} ({layers.length})
+              </Text>
+              <Pressable
+                onPress={openAddLayerModal}
+                style={[styles.addLayerBtn, { backgroundColor: colors.accent }]}
+              >
+                <Ionicons name="add" size={18} color={colors.accentText} />
+                <Text style={[styles.addLayerBtnText, { color: colors.accentText }]}>{t('borehole.addLayer')}</Text>
+              </Pressable>
+            </View>
+
+            {layers.length === 0 ? (
+              <View style={[styles.emptyBox, { borderColor: colors.border }]}>
+                <Text style={{ color: colors.textSecondary, textAlign: 'center' }}>
+                  {t('borehole.emptyLayers')}
+                </Text>
+              </View>
+            ) : (
+              layers.map((layer) => {
+                const lith = catalogMap[layer.lithologyCode];
+
+                const thickness = (layer.depthTo - layer.depthFrom).toFixed(2);
+
+                return (
+                  <View
+                    key={layer.id}
+                    style={[styles.layerCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                  >
+                    <View
+                      style={[
+                        styles.lithColorBar,
+                        { backgroundColor: lith?.colorHex ?? colors.accent },
+                      ]}
+                    />
+                    <View style={styles.layerBody}>
+                      <View style={styles.layerTopRow}>
+                        <Text style={[styles.depthBadge, { color: colors.accent }]}>
+                          {layer.depthFrom.toFixed(2)} — {layer.depthTo.toFixed(2)} м
+                        </Text>
+                        <Text style={[styles.thicknessText, { color: colors.textSecondary }]}>
+                          {t('borehole.layerThickness')} {thickness} м
+                        </Text>
+                      </View>
+
+                      <Text style={[styles.lithTitle, { color: colors.textPrimary }]}>
+                        {lith ? `${getLithologyName(lith, i18n.language)} (${lith.code})` : layer.lithologyCode}
+                      </Text>
+
+                      {layer.description ? (
+                        <Text style={[styles.layerDesc, { color: colors.textSecondary }]}>
+                          {layer.description}
+                        </Text>
+                      ) : null}
+                    </View>
+
+                    <Pressable onPress={() => handleDeleteLayer(layer.id)} style={styles.deleteBtn}>
+                      <Ionicons name="trash-outline" size={20} color="#ef4444" />
+                    </Pressable>
+                  </View>
+                );
+              })
+            )}
+          </ScrollView>
+
+          <ScrollView style={{ width }} contentContainerStyle={styles.scrollContent}>
+            <StratigraphyColumn
+              layers={layers}
+              catalogMap={catalogMap}
+              totalDepth={borehole.totalDepth}
+            />
+          </ScrollView>
+      </Animated.ScrollView>
+
+  
+        
+       
 
       {/* Модальное окно добавления нового слоя */}
       <Modal
@@ -398,6 +493,31 @@ export const BoreholeDetailScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+    tabIndicator: {
+    position: 'absolute',
+    left: 0,
+    bottom: 0,
+    height: 2,
+  },
+    tabBar: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+  },
+  tabItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  tabLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  pager: {
+    flex: 1,
+  },
   container: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   header: {
