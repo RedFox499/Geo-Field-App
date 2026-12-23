@@ -21,7 +21,8 @@ from rest_framework_simplejwt.views import (
     TokenRefreshView,
 )
 from rest_framework.routers import DefaultRouter
-from geology.views import BoreholeViewSet, StratigraphyLayerViewSet, LithologyCatalogViewSet, SyncPushView
+from geology.views import BoreholeViewSet, StratigraphyLayerViewSet, LithologyCatalogViewSet, SyncPushView, ExportExcel
+
 
 router = DefaultRouter()
 router.register(r'boreholes', BoreholeViewSet, basename='borehole')
@@ -33,6 +34,7 @@ urlpatterns = [
     path('api/v1/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/v1/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/v1/', include(router.urls)),
-    path('api/v1/sync/push/', SyncPushView.as_view(), name='sync-push')
+    path('api/v1/sync/push/', SyncPushView.as_view(), name='sync-push'),
+    path('api/v1/excel/export/', ExportExcel.as_view(), name='export-excel')
 
 ]

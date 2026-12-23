@@ -1,10 +1,14 @@
-from rest_framework import viewsets
+from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from django.http import FileResponse
 from django.db import transaction
 from .serializers import StratigraphyLayerSerializer, BoreholeSerializer, LithologyCatalogSerializer
 from .models import StratigraphyLayer, Borehole, LithologyCatalog
+from.services.excel_service import build_excel_report, SUPPORTED_LANGS
+
+
 
 class LithologyCatalogViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = LithologyCatalog.objects.all()
@@ -91,6 +95,24 @@ class SyncPushView(APIView):
             stats['boreholes_deleted'] += bh_del_details.get('geology.Borehole', 0)
             stats['layers_deleted'] += bh_del_details.get('geology.StratigraphyLayer', 0)
         return Response(stats)
-                
-                    
+
+class ExportExcel(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+    
+        lang = request.query_params.get('lang', 'en').lower()
+
+        if lang not in SUPPORTED_LANGS:
+            return Response(
+                {"error": f"Неподдерживаемый язык '{lang}'. Доступны: {', '.join(SUPPORTED_LANGS)}"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
         
+        buffer = build_excel_report(lang)
+
+        return FileResponse(
+            buffer, as_attachment=True,
+            filename="report.xlsx",
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
