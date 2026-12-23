@@ -2,12 +2,18 @@ from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.generics import GenericAPIView
+from rest_framework.parsers import MultiPartParser, FormParser 
 from django.http import FileResponse
 from django.db import transaction
-from .serializers import StratigraphyLayerSerializer, BoreholeSerializer, LithologyCatalogSerializer
+from .serializers import StratigraphyLayerSerializer, BoreholeSerializer, LithologyCatalogSerializer, ExcelImportSerializer
 from .models import StratigraphyLayer, Borehole, LithologyCatalog
-from.services.excel_service import build_excel_report, SUPPORTED_LANGS
-
+from.services.excel_service import build_excel_report, SUPPORTED_LANGS, import_excel_report
+from .services.excel_service import (
+    ExcelImportError,
+    MAX_EXCEL_FILE_SIZE,
+    import_excel_report,
+)
 
 
 class LithologyCatalogViewSet(viewsets.ReadOnlyModelViewSet):
@@ -116,3 +122,38 @@ class ExportExcel(APIView):
             filename="report.xlsx",
             content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         )
+
+class ImportExcel(GenericAPIView):
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+    serializer_class = ExcelImportSerializer
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        uploaded_file = serializer.validated_data["file"]
+
+        if not uploaded_file.name.lower().endswith(".xlsx"):
+            return Response(
+                {"errors": [{"sheet": None, "row": None, "field": "file", "message": "Ожидается файл .xlsx"}]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if uploaded_file.size == 0:
+            return Response(
+                {"errors": [{"sheet": None, "row": None, "field": "file", "message": "Файл пуст"}]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if uploaded_file.size > MAX_EXCEL_FILE_SIZE:
+            return Response(
+                {"errors": [{"sheet": None, "row": None, "field": "file", "message": "Файл превышает лимит 10 МБ"}]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            stats = import_excel_report(uploaded_file)
+        except ExcelImportError as exc:
+            return Response({"errors": exc.errors}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response(stats, status=status.HTTP_200_OK)

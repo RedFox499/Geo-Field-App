@@ -40,3 +40,6 @@ class BoreholeSerializer(serializers.ModelSerializer):
             attrs['location'] = Point(lon, lat, srid=4326)
 
         return attrs
+
+class ExcelImportSerializer(serializers.Serializer):
+    file = serializers.FileField()
